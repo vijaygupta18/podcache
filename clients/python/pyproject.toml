@@ -7,6 +7,10 @@ name = "podcache"
 version = "0.1.0"
 description = "A cache shared by every process in a pod"
 requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[project.urls]
+Homepage = "https://github.com/vijaygupta18/podcache"
 
 [tool.setuptools]
 packages = ["podcache"]

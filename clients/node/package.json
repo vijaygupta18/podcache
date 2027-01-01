@@ -2,6 +2,13 @@
   "name": "podcache",
   "version": "0.1.0",
   "description": "A cache shared by every process in a pod",
+  "license": "MIT",
+  "homepage": "https://github.com/vijaygupta18/podcache",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vijaygupta18/podcache.git",
+    "directory": "clients/node"
+  },
   "type": "module",
   "main": "./index.js",
   "types": "./index.d.ts",

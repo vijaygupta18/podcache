@@ -1,0 +1,65 @@
+# Redis only carries the "this key was deleted" messages between pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podcache-bus
+spec:
+  selector:
+    matchLabels: { app: podcache-bus }
+  template:
+    metadata:
+      labels: { app: podcache-bus }
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["--save", "", "--appendonly", "no"]
+          ports: [{ containerPort: 6379 }]
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: podcache-bus
+spec:
+  selector: { app: podcache-bus }
+  ports: [{ port: 6379 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podcache-example
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: podcache-example }
+  template:
+    metadata:
+      labels: { app: podcache-example }
+    spec:
+      containers:
+        - name: app
+          image: podcache-example
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: BUS_URL
+              value: redis://podcache-bus:6379?channel=example
+          ports: [{ containerPort: 8080 }]
+          readinessProbe:
+            httpGet: { path: /stats, port: 8080 }
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            # Room for the app plus about 1.5 times max_memory for the cache.
+            limits: { memory: 256Mi }
+          volumeMounts:
+            # The socket lives in /tmp/podcache.
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}

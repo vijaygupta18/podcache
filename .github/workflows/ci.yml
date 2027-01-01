@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        go: ["1.22", stable]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: sudo apt-get update -q && sudo apt-get install -yq redis-server
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race -count=1 -v ./...
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable, cache: false }
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: go build -o bin/podcached ./cmd/podcached
+      - run: python clients/python/tests/test_podcache.py -v
+        env:
+          PODCACHE_DAEMON: ${{ github.workspace }}/bin/podcached
+
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        node: [18, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable, cache: false }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: go build -o bin/podcached ./cmd/podcached
+      - run: npm test
+        working-directory: clients/node
+        env:
+          PODCACHE_DAEMON: ${{ github.workspace }}/bin/podcached
+
+  java:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        java: [17, 21]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable, cache: false }
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - run: go build -o bin/podcached ./cmd/podcached
+      - run: mvn -B test
+        working-directory: clients/java
+        env:
+          PODCACHE_DAEMON: ${{ github.workspace }}/bin/podcached
+
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable, cache: false }
+      - run: go build -o bin/podcached ./cmd/podcached
+      - run: cargo test
+        working-directory: clients/rust
+        env:
+          PODCACHE_DAEMON: ${{ github.workspace }}/bin/podcached
+      - name: Build with the oldest supported Rust
+        working-directory: clients/rust
+        run: |
+          rustup toolchain install 1.70 --profile minimal
+          rm Cargo.lock
+          cargo +1.70 build
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t podcache-example -f examples/kubernetes/Dockerfile .
+      - run: kind create cluster --wait 120s
+      - run: kind load docker-image podcache-example
+      - run: kubectl apply -f examples/kubernetes/deploy.yaml
+      - run: examples/kubernetes/test.sh
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl get pods -o wide
+          kubectl describe pods
+          kubectl logs -l app=podcache-example --tail=100

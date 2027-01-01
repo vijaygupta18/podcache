@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.70"
 description = "A cache shared by every process in a pod"
+license = "MIT"
+repository = "https://github.com/vijaygupta18/podcache"
 publish = false
 
 [dependencies]

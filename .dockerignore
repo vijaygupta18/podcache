@@ -1,0 +1,4 @@
+.git
+bin
+**/target
+**/node_modules

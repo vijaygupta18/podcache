@@ -8,6 +8,12 @@
   <version>0.1.0</version>
   <packaging>jar</packaging>
   <description>A cache shared by every process in a pod</description>
+  <url>https://github.com/vijaygupta18/podcache</url>
+  <licenses>
+    <license>
+      <name>MIT</name>
+    </license>
+  </licenses>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
