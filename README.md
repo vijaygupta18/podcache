@@ -218,16 +218,18 @@ These are the Python names. The other clients have the same methods in their own
 
 ```mermaid
 flowchart LR
-  subgraph A["Pod A"]
-    direction LR
-    A1[worker 1] & A2[worker 2] & A3[worker 3] -- Unix socket --> DA[(podcached)]
+  subgraph podA["Pod A"]
+    A1["worker 1"] --> DA[("podcached")]
+    A2["worker 2"] --> DA
+    A3["worker 3"] --> DA
   end
-  subgraph B["Pod B"]
-    direction LR
-    B1[worker 1] & B2[worker 2] --> DB[(podcached)]
+  subgraph podB["Pod B"]
+    DB[("podcached")]
+    B1["worker 1"] --> DB
+    B2["worker 2"] --> DB
   end
-  DA <-- "deleted keys" --> R{{Redis pub/sub}}
-  DB <-- "deleted keys" --> R
+  DA <-->|deleted keys| R{{"Redis pub/sub"}}
+  DB <-->|deleted keys| R
 ```
 
 The first worker to open the cache starts the daemon, and the others connect to it. If
