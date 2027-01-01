@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "podcache"
+version = "0.1.0"
+description = "A cache shared by every process in a pod"
+requires-python = ">=3.9"
+
+[tool.setuptools]
+packages = ["podcache"]
+
+[tool.setuptools.package-data]
+podcache = ["py.typed"]
